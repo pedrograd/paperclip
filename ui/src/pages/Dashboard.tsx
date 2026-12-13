@@ -4,7 +4,7 @@ import { useDesignSandbox } from "../context/DesignSandboxContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "@/lib/router";
 import { shouldRouteAgentlessCompanyToOnboarding } from "../lib/onboarding-route";
-import { claimOnboardingOffer, dashboardOnboardingOptions } from "../lib/onboarding-auto-open";
+import { claimOnboardingOffer, companyAcceptsOnboardingOffer, dashboardOnboardingOptions } from "../lib/onboarding-auto-open";
 import { onboardingDraftStorage } from "../lib/onboarding-state";
 import { Link } from "@/lib/router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -142,7 +142,13 @@ export function Dashboard() {
     ? dashboardOnboardingOptions(selectedCompanyId, agents, onboardingDraftStorage.read())
     : null;
   const onboardingInitialStep = onboardingOptions?.initialStep;
-  const shouldOpenOnboarding = shouldRouteAgentlessCompanyToOnboarding({
+  // Same query (and cache entry) as the dashboard's issue list further down.
+  const { data: onboardingIssues } = useQuery({
+    queryKey: queryKeys.issues.list(selectedCompanyId!),
+    queryFn: () => issuesApi.list(selectedCompanyId!),
+    enabled: !!selectedCompanyId,
+  });
+  const shouldOpenOnboarding = companyAcceptsOnboardingOffer(onboardingIssues) && shouldRouteAgentlessCompanyToOnboarding({
     pathname: location.pathname,
     agentsLoaded: agents !== undefined,
     agentsRefreshing,

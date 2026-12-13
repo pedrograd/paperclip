@@ -50,3 +50,15 @@ export function claimOnboardingOffer(companyId: string): boolean {
 export function resetOnboardingOffers(): void {
   offeredCompanyIds.clear();
 }
+
+/**
+ * Whether a company may be offered onboarding automatically, judged by its
+ * tasks. A company that already has tasks exists for a reason and is not new,
+ * even when none of its agents finished setup; the full-screen wizard there
+ * hid the company's own dashboard and, on phones (no Escape key, no close
+ * button), could not be dismissed. Undecided until the list has loaded.
+ * Onboarding stays reachable from the dashboard banner and the company menu.
+ */
+export function companyAcceptsOnboardingOffer(issues: ReadonlyArray<unknown> | undefined): boolean {
+  return issues !== undefined && issues.length === 0;
+}

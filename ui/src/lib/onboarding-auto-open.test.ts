@@ -53,3 +53,23 @@ describe("claimOnboardingOffer", () => {
     expect(claimOnboardingOffer("company-b")).toBe(false);
   });
 });
+
+describe("companyAcceptsOnboardingOffer", () => {
+  it("does not offer onboarding to a company that already has tasks", async () => {
+    // An existing company with work but no finished agent is not a new
+    // company; opening the full-screen wizard there trapped the owner on
+    // iPhone, where the wizard has no close button.
+    const { companyAcceptsOnboardingOffer } = await import("./onboarding-auto-open");
+    expect(companyAcceptsOnboardingOffer([{ id: "i1" }])).toBe(false);
+  });
+
+  it("offers onboarding to a company with no tasks", async () => {
+    const { companyAcceptsOnboardingOffer } = await import("./onboarding-auto-open");
+    expect(companyAcceptsOnboardingOffer([])).toBe(true);
+  });
+
+  it("waits until the task list has loaded", async () => {
+    const { companyAcceptsOnboardingOffer } = await import("./onboarding-auto-open");
+    expect(companyAcceptsOnboardingOffer(undefined)).toBe(false);
+  });
+});
