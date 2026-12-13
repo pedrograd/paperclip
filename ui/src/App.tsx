@@ -37,6 +37,7 @@ import {
   onboardingStepForCompany,
   shouldRedirectCompanylessRouteToOnboarding,
 } from "./lib/onboarding-route";
+import { rootRedirectCompany } from "./lib/root-redirect";
 import { filterHiddenInstanceSettingsPath, normalizeRememberedInstanceSettingsPath } from "./lib/instance-settings";
 import { useCloudInstance } from "./hooks/useCloudInstance";
 import { useStreamlinedUiEnabled } from "./hooks/useStreamlinedUiEnabled";
@@ -651,7 +652,11 @@ function CompanyRootRedirect() {
     return <PaperclipLoading />;
   }
 
-  const targetCompany = selectedCompany ?? companies[0] ?? null;
+  const rootTarget = rootRedirectCompany({ companies, selectedCompany });
+  if (rootTarget.kind === "pending") {
+    return <PaperclipLoading />;
+  }
+  const targetCompany = rootTarget.kind === "company" ? rootTarget.company : null;
   if (!targetCompany) {
     if (
       shouldRedirectCompanylessRouteToOnboarding({
@@ -696,7 +701,11 @@ function UnprefixedBoardRedirect() {
     return <PaperclipLoading />;
   }
 
-  const targetCompany = selectedCompany ?? companies[0] ?? null;
+  const rootTarget = rootRedirectCompany({ companies, selectedCompany });
+  if (rootTarget.kind === "pending") {
+    return <PaperclipLoading />;
+  }
+  const targetCompany = rootTarget.kind === "company" ? rootTarget.company : null;
   if (!targetCompany) {
     if (
       shouldRedirectCompanylessRouteToOnboarding({

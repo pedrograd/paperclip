@@ -981,6 +981,23 @@ describeEmbeddedPostgres("companyService", () => {
     });
   });
 
+  it("list() returns companies in creation order, not storage order", async () => {
+    // The UI's root redirect and fresh-browser company selection both take the
+    // first company of this list. Without an explicit order, Postgres returns
+    // heap order, and an UPDATE moves a row's tuple, so the landing company
+    // changed whenever any company was edited.
+    const base = Date.parse("2026-01-01T00:00:00Z");
+    const [oldest] = await db.insert(companies).values({
+      name: "Oldest", issuePrefix: "OLD", createdAt: new Date(base),
+    }).returning();
+    await db.insert(companies).values({ name: "Middle", issuePrefix: "MID", createdAt: new Date(base + 1_000) });
+    await db.insert(companies).values({ name: "Newest", issuePrefix: "NEW", createdAt: new Date(base + 2_000) });
+    await db.update(companies).set({ description: "touched" }).where(eq(companies.id, oldest.id));
+
+    const listed = await companyService(db).list();
+    expect(listed.map((company) => company.issuePrefix)).toEqual(["OLD", "MID", "NEW"]);
+  });
+
   it("getById returns null (not a query error) for non-UUID refs", async () => {
     const svc = companyService(db);
     await expect(svc.getById("tumbly-haus-creative")).resolves.toBeNull();

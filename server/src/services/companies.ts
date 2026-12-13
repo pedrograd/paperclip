@@ -13,7 +13,7 @@ import { deleteCompany } from "./company-deletion.js";
 import { fenceActiveCompanyAgentStopsInTransaction } from "./agent-lifecycle.js";
 import { publishAccountingActivities } from "./accounting-transaction.js";
 import { budgetServiceInTransaction, type BudgetServiceHooks } from "./budgets.js";
-import { and, count, eq, gte, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
+import { and, count, eq, gte, asc, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
 import {
   companies,
@@ -276,7 +276,9 @@ export function companyService(db: Db, _budgetHooks: BudgetServiceHooks = {}) {
 
   return {
     list: async () => {
-      const rows = await getCompanyQuery(db);
+      // Explicit order: clients default to the first company in this list, and
+      // heap order moves a company to the end whenever its row is updated.
+      const rows = await getCompanyQuery(db).orderBy(asc(companies.createdAt), asc(companies.id));
       const hydrated = await hydrateCompanySpend(rows);
       return hydrated.map((row) => enrichCompany(row));
     },
